@@ -2,7 +2,7 @@
 id: 269e3e53-92f6-4344-bbd7-1cd4d1a310e6
 title: "Clean up the accumulated snapshots"
 type: issue
-status: claimed
+status: done
 blocked_by:
   - 03-bound-backup-retries.md
   - 04-move-prune-out-of-per-host-backup.md
@@ -18,7 +18,7 @@ Context: on 2026-11-25 several hosts sharing one restic repo looped for hours (r
 
 ## Acceptance criteria
 
-- [ ] Every host runs the fixed scripts and units
+- [x] Every host runs the fixed scripts and units
 - [x] Dry-run output was reviewed per host before the real forget
 - [x] One prune completed from the designated host
 - [x] Snapshot count per host is within retention limits; counts before and after are recorded under Comments
@@ -51,3 +51,13 @@ Context: on 2026-11-25 several hosts sharing one restic repo looped for hours (r
 - The ch-hvz-2 verification run (ticket 05) then backed up, forgot and pruned cleanly through the normal unit.
 - Blockers 03 and 04 were waived by the maintainer so the repo could be recovered now.
 - Remaining: roll the fixed `restic_backup.sh` (md5 `41c51106…`) out to the other hosts and re-enable their timers one host at a time. ch-mail-1 and ch-harrison-1 run custom or older scripts and binaries, so diff them first. Until ticket 04 lands, every host still runs `forget --prune` on the shared repo.
+
+### 2026-11-27: fleet rollout done, closed
+
+- Tickets 03 and 04 landed (develop d13e8f5, merged to master as PR #1), so both blockers are now done. Every host has the new `restic_backup.sh`, `restic_prune.sh`, `restic-backup@.service` and `restic-prune@` units. Hand-tuned timer schedules were kept with `restic-backup@.timer.d/schedule.conf` drop-ins (an instance drop-in for `music` on ch-harrison-1).
+- One manual `restic-backup@<profile>.service` run per host, all exit 0 with `NRestarts=0`. Concurrent hosts waited on `--retry-lock` instead of failing:
+  - ch-hvz-2 e1a7120a, ch-git-2 08b18443, ch-haproxy-2 7662a5dc, ch-web-2 0875a691, ch-web-3 574d0e00, ch-salt3k-1 0c1b0b41, ch-mail-1 d19b11fd
+  - ch-parkes-2 9372d424 (restic-homes; first run hit root-owned files, fixed by chown)
+  - ch-harrison-1 `default` 2add3b04 (after its repo path was fixed) and `etc` (passed after the change below)
+- Root cause of the recurring root-owned files: ch-harrison-1 backs up to local repos under `/mnt/btrfs_raid/backups` as root, while other hosts reach the same repos over SFTP as `cwh-backup`. Fixed in Salt (`tenant/hosts/ch-harrison-1/roles/restic/runas.sls`): a `restic-backup@.service.d/runas.conf` drop-in with `User=cwh-backup` and `AmbientCapabilities=CAP_DAC_READ_SEARCH`, group-readable env, exclude and password files, `/var/cache/restic` and the restic binary group-owned by `cwh-backup`. The earlier "restore ownership after every write" rule no longer applies to the units; ad-hoc root `restic` commands on ch-harrison-1 still need it.
+- Left to the maintainer, outside this ticket: enabling the remaining backup timers (enabled now: ch-hvz-2 `default`, ch-harrison-1 `etc`), and enabling `restic-prune@` on one host per shared repository.
