@@ -6,16 +6,21 @@ Documentation=https://restic.readthedocs.io/en/stable/
 # restarts, see Restart= below), then the unit stays failed. NRestarts then
 # reads 3, because systemd also counts the refused restart. systemd counts every
 # start inside the window, so the window must outlast all the attempts:
-#   attempts x (RestartSec + random start delay in ExecStart + longest run)
-#   = 3 x (5 min + 5 min + 60 min) = 210 min, rounded up to 4 h.
-# The 60 min is an assumption. If a run can take longer, raise the window to
-# match, or the limit never triggers and the unit retries forever.
-# Successful runs count too. A timer that fires more than 3 times in any 4 h is
+#   attempts x (RestartSec + random start delay in ExecStart
+#               + backup lock wait + forget lock wait + longest run)
+#   = 3 x (5 min + 5 min + 60 min + 30 min + 60 min) = 480 min = 8 h.
+# The lock waits are the --retry-lock values in restic_backup.sh: change them
+# together with this window. A backup that starts during a prune waits up to
+# 60 min for it to finish; a prune that runs longer still fails the attempt.
+# The 60 min longest run (backup plus forget, excluding lock waits) is an
+# assumption. If a run can take longer, raise the window to match, or the limit
+# never triggers and the unit retries forever.
+# Successful runs count too. A timer that fires more than 3 times in any 8 h is
 # refused even when every backup succeeds, so the backup timer should fire at
-# most every 80 min (the shipped timer runs daily). After the limit is hit,
-# timer runs are refused until the 4 h window has passed. To retry sooner, run
+# most every 160 min (the shipped timer runs daily). After the limit is hit,
+# timer runs are refused until the 8 h window has passed. To retry sooner, run
 # `systemctl reset-failed restic-backup@<profile>`.
-StartLimitIntervalSec=4h
+StartLimitIntervalSec=8h
 StartLimitBurst=3
 Requires=local-fs.target
 # Email on failure require special setup. See README.md

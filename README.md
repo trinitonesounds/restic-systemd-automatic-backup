@@ -471,7 +471,7 @@ Several hosts can back up into one repository, which deduplicates data across th
    That user must be able to read the profile's env file, the files it sources and its password file (for example: group-owned by that user's group, mode 0640). The prune unit's cache is a systemd-managed directory, so it works for any user, unless the profile sets its own `RESTIC_CACHE_DIR`, which then must be writable by that user too.
 1. The prune unit's hardening makes `/home` read-only (`ProtectHome=read-only`). If the repository lives under `/home`, add `ReadWritePaths=<repository path>` to the same drop-in.
 
-`forget` and `prune` both need an exclusive lock on the repository, so they wait up to 30 minutes (`--retry-lock`) for other hosts' running backups instead of failing. This needs restic 0.16 or newer.
+`forget` and `prune` both need an exclusive lock on the repository, so they wait up to 30 minutes (`--retry-lock`) for other hosts' running backups instead of failing. A backup that starts while a prune (or another host's `forget`) holds that lock waits up to 60 minutes for that lock; a prune that runs longer still fails the backup, and systemd retries it. This needs restic 0.16 or newer.
 
 ### Optional: Multiple profiles
 To have different backup jobs, having e.g. different buckets, backup path of schedule,  just make a copy of the `default.env.sh` and use the defined profile name in place of `default` in the previous steps.
