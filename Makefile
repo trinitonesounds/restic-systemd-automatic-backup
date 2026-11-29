@@ -15,7 +15,7 @@
 
 #### Non-file targets #########################################################
 .PHONY: help clean uninstall \
-	install-systemd install-cron \
+	install-systemd install-systemd-noconf install-cron \
 	install-targets-script install-targets-conf install-targets-systemd \
 	install-targets-cron install-targets-launchagent \
 	install-targets-schedtask uninstall-targets-schedtask \
@@ -159,9 +159,12 @@ uninstall: uninstall-schedtask
 # set the PREFIX variable in your shell's environment, like:
 # $ PREFIX=/usr/local make install-systemd
 # $ PREFIX=/tmp/test make install-systemd
-# target: install-systemd - Install systemd setup.
+# target: install-systemd - Install systemd setup. Config files are only installed if missing.
 install-systemd: install-targets-script install-targets-conf \
 					install-targets-systemd
+
+# target: install-systemd-noconf - Install scripts and systemd units only, never config. Use for repeat installs.
+install-systemd-noconf: install-targets-script install-targets-systemd
 
 # target: install-cron - Install cron setup.
 install-cron: install-targets-script install-targets-conf install-targets-cron
@@ -206,10 +209,13 @@ $(DEST_DIR_SCRIPT)/%: $(BUILD_DIR_SCRIPT)/%
 	@${MKDIR_PARENTS} $@
 	install -m 0555 $< $@
 
-# Install destination conf files. Additionally backup existing files.
-$(DEST_DIR_CONF)/%: $(BUILD_DIR_CONF)/%
+# Install destination conf files, only if they do not exist yet. The build
+# file is an order-only prerequisite, so an existing config file (edited by
+# hand or managed by e.g. Salt) is never replaced, re-owned or re-moded,
+# however old it is.
+$(DEST_DIR_CONF)/%: | $(BUILD_DIR_CONF)/%
 	@${MKDIR_PARENTS} $@
-	install -m 0600 -b $(BAK_SUFFIX) $< $@
+	install -m 0600 $| $@
 
 # Install destination systemd files.
 $(DEST_DIR_SYSTEMD)/%: $(BUILD_DIR_SYSTEMD)/%
