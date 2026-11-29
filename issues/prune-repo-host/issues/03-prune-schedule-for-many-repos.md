@@ -2,7 +2,7 @@
 id: 71285e48-06b8-492e-934b-8a1f2821b71c
 title: "A prune schedule that does not stack every repository at once"
 type: issue
-status: ready-for-human
+status: done
 blocked_by:
   - 02-prune-restic-01-as-cwh-backup.md
 date: 2026-11-27
@@ -17,10 +17,10 @@ Context: shared-repo-restart-loop 04 moved pruning out of the per-host backup an
 
 ## Acceptance criteria
 
-- [ ] The chosen approach is recorded under Comments, with the schedule
-- [ ] No two prunes on ch-harrison-1 are scheduled to run at the same time
-- [ ] No prune is scheduled inside a backup window of any host that writes the repository
-- [ ] The schedule is managed by Salt
+- [x] The chosen approach is recorded under Comments, with the schedule
+- [x] No two prunes on ch-harrison-1 are scheduled to run at the same time
+- [x] No prune is scheduled inside a backup window of any host that writes the repository
+- [x] The schedule is managed by Salt
 
 ## Comments
 
@@ -39,3 +39,7 @@ The maintainer chose one timer per repository on a staggered weekly schedule, pl
 | Sat | parkes-videos-2017-20 | parkes-videos-2021-24 | parkes-videos |
 
 Backup windows seen on 2026-11-29: ch-harrison-1 01:45 and 02:45 PST (+10 min random), ch-hvz-1 04:00 MST. ch-parkes-2 has every restic backup timer disabled, and the other restic-01 writers show no active backup timer. The stock backup timer runs at 00:30. Not checked per writer: whatever ch-parkes-2 and the other restic-01 hosts will run once their timers are turned back on. Deployed with prune-repo-host 02; this ticket closes once applied and confirmed with `systemctl list-timers`.
+
+### Resolution (2026-11-29)
+
+Applied. `systemctl list-timers 'restic-prune@*'` on ch-harrison-1 lists all 21 timers at their slots (plus up to 10 min random delay), from Sun 09:08 for restic-01 to Sat 15:00 for restic-parkes-videos.
