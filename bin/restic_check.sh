@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Check  for errors in the remote repository with "restic check".
+# Check for errors in the remote repository with "restic check".
+# Each run checks the repository structure and reads one seventh of the pack
+# data, chosen from the ISO week number, so a weekly check reads every pack once
+# per 7-week cycle without keeping any state.
 # See restic_backup.sh on how this script is run (as it's analogous for this script).
 
 set -o errexit
@@ -47,7 +50,7 @@ assert_envvars\
 warn_on_missing_envvars \
 	B2_ACCOUNT_ID B2_ACCOUNT_KEY B2_CONNECTIONS
 
-B2_ARG=
+B2_ARG=( )
 [ -z "${B2_CONNECTIONS+x}" ] || B2_ARG=(--option b2.connections="$B2_CONNECTIONS")
 
 # Special options
@@ -66,8 +69,19 @@ B2_ARG=
 #restic unlock &
 #wait $!
 
-# Check repository for errors.
+# Data subset for this run: 1..7 from the ISO week number (01..53). 10# keeps
+# a leading zero from being read as octal.
+iso_week=$(date +%V)
+read_data_subset="$(( 10#$iso_week % 7 + 1 ))/7"
+echo "ISO week $iso_week: reading data subset $read_data_subset."
+
+# Check repository for errors. Wait for an exclusive lock (a prune, or another
+# host's forget) instead of failing.
 restic check \
 	"${B2_ARG[@]}" \
+	--read-data-subset="$read_data_subset" \
+	--retry-lock 30m \
 	--verbose="$RESTIC_VERBOSITY_LEVEL" &
 wait $!
+
+echo "Check is done."
