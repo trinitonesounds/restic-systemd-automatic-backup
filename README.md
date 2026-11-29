@@ -88,6 +88,13 @@ Many Linux distributions nowadays use [Systemd](https://en.wikipedia.org/wiki/Sy
    ```console
    $ sudo make install-systemd
    ```
+   This installs the template config files in `/etc/restic` only where they don't exist yet. Existing config files are never replaced.
+   To update an existing install (scripts and units only, nothing under `/etc/restic` is touched), for example on a host whose `/etc/restic` is managed by Salt:
+   ```console
+   $ git pull
+   $ sudo make install-systemd-noconf
+   ```
+   To pick up changes to the template configs, compare them yourself with `diff build/etc/restic/_global.env.sh /etc/restic/_global.env.sh` (after `make` has run).
    * <img height="16" width="16" src="https://unpkg.com/simple-icons@v6/icons/archlinux.svg" /> Arch Linux users: use the [AUR](https://aur.archlinux.org/packages/restic-automatic-backup-scheduler) package, e.g.
    ```console
    $ yay -S restic-automatic-backup-scheduler
@@ -113,7 +120,7 @@ Many Linux distributions nowadays use [Systemd](https://en.wikipedia.org/wiki/Sy
    ```console
    # restic snapshots
    ```
-1. (recommended) Enable the check job that verifies that the backups for the profile are all intact.
+1. (recommended) Enable the check job that verifies that the backups for the profile are all intact. Like the prune, enable it on one host per repository only; see [Shared repository](#optional-shared-repository-across-hosts).
    ```console
    # systemctl enable --now restic-check@default.timer
    ````
@@ -178,7 +185,7 @@ Many Linux distributions nowadays use [Systemd](https://en.wikipedia.org/wiki/Sy
    ```console
    $ restic snapshots
    ```
-1. (recommended) Enable the check job that verifies that the backups for the profile are all intact.
+1. (recommended) Enable the check job that verifies that the backups for the profile are all intact. Like the prune, enable it on one host per repository only; see [Shared repository](#optional-shared-repository-across-hosts).
    * Homebrew install:
     ```console
 	$ brew services start restic-automatic-backup-scheduler-check
@@ -442,7 +449,7 @@ $ journalctl -f -u restic-backup@default.service
 #### Recommended: Automated Backup Checks
 Once in a while, it can be good to do a health check of the remote repository to make sure it's not getting corrupt. This can be done with `$ restic check`.
 
-There are companion scripts, service, and timer (`*check*`) to restic-backup.sh that checks the restic backup for errors; look in the repo in `usr/lib/systemd/system/` and `bin/` and copy what you need over to their corresponding locations.
+`restic_check.sh` with `restic-check@.service` and `restic-check@.timer` runs this weekly (Sunday 06:00, after the prune). Each run checks the repository structure and reads one seventh of the pack data (`--read-data-subset=n/7`, with n from the ISO week number: n = week mod 7 + 1), so every pack is read once every 7 weeks without a state file. The journal shows which subset ran (`ISO week 48: reading data subset 7/7.`). The check waits up to 30 minutes for an exclusive repository lock (`--retry-lock`), and takes the same host-wide lock as the prune, so checks and prunes on one host run one at a time.
 
 ```console
 # systemctl enable --now restic-check@default.timer
@@ -470,6 +477,15 @@ Several hosts can back up into one repository, which deduplicates data across th
    ```
    That user must be able to read the profile's env file, the files it sources and its password file (for example: group-owned by that user's group, mode 0640). The prune unit's cache is a systemd-managed directory, so it works for any user, unless the profile sets its own `RESTIC_CACHE_DIR`, which then must be writable by that user too. Run all prunes on one host as the same user: systemd re-owns the shared cache directory (and the prune lock in it) to whichever user starts, under any prune already running.
 1. The prune unit's hardening makes `/home` read-only (`ProtectHome=read-only`). If the repository lives under `/home`, add `ReadWritePaths=<repository path>` to the same drop-in.
+1. Run the check (`restic-check@<profile>.timer`) on the same host, as the same user, with the same profiles. A check as root leaves root-owned lock and cache files just like a prune. Give the check template the same drop-in:
+   ```console
+   # systemctl edit restic-check@.service
+   ```
+   ```ini
+   [Service]
+   User=<sftp-user>
+   ```
+   The check unit has the same hardening and a systemd-managed cache directory (`/var/cache/restic-check`, where restic builds a temporary cache for each run). It shares the prune's lock file, so checks and prunes on a host queue behind each other: a check whose timer fires during a prune waits for it to finish. Both templates must use the same `User=`, since systemd re-owns `/var/cache/restic-prune` (which holds the lock) to whichever unit's user starts. To check several repositories, give each profile its own check timer and an `OnCalendar` drop-in after that repository's prune.
 1. To prune several repositories from one host, give each its own profile and timer. Use `_`, not `-`, in those profile names: the unit sources `/etc/restic/%I.env.sh`, and `%I` turns `-` into `/`. Give each timer its own `OnCalendar` drop-in (`restic-prune@<profile>.timer.d/schedule.conf`) so they don't all start at Sunday 05:00. Prunes on one host never run at the same time anyway: each one takes a host-wide lock (`flock` on `/var/cache/restic-prune/prune.lock`) and waits for the running prune to finish, for example when `Persistent=` starts several missed timers after downtime.
 
 `forget` and `prune` both need an exclusive lock on the repository, so they wait up to 30 minutes (`--retry-lock`) for other hosts' running backups instead of failing. A backup that starts while a prune (or another host's `forget`) holds that lock waits up to 60 minutes for that lock; a prune that runs longer still fails the backup, and systemd retries it. This needs restic 0.16 or newer.

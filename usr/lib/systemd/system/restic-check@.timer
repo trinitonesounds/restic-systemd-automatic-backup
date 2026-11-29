@@ -1,8 +1,12 @@
 [Unit]
-Description=Check restic backup service for errors on a schedule
+Description=Check restic repository for errors on a schedule
 
 [Timer]
-OnCalendar=monthly
+# Weekly, so the rotating 1/7 data subset reads every pack once per 7 weeks.
+# Runs after the prune (Sunday 05:00) and shares its host-wide lock. Enable on
+# one host per repository only, best the host that stores it.
+OnCalendar=Sun *-*-* 06:00:00
+RandomizedDelaySec=600
 Persistent=true
 
 [Install]

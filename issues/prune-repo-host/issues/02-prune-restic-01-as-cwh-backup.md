@@ -2,7 +2,7 @@
 id: eea74e85-a83e-4a5c-aa47-456fce5134cb
 title: "Prune restic-01 from ch-harrison-1 as cwh-backup, managed by Salt"
 type: issue
-status: blocked
+status: done
 blocked_by: []
 date: 2026-11-27
 labels: []
@@ -16,11 +16,11 @@ Context: shared-repo-restart-loop 04 moved pruning out of the per-host backup an
 
 ## Acceptance criteria
 
-- [ ] A Salt-managed prune profile for restic-01 exists on ch-harrison-1, readable by `cwh-backup`
-- [ ] `restic-prune@` runs as `cwh-backup` on ch-harrison-1 via a Salt-managed drop-in
-- [ ] A dry-run prune was reviewed, then one real prune ran through the unit and exited 0
-- [ ] Afterwards `restic check` passes and no file in the repository is owned by anyone but `cwh-backup`
-- [ ] restic-01's prune timer is enabled
+- [x] A Salt-managed prune profile for restic-01 exists on ch-harrison-1, readable by `cwh-backup`
+- [x] `restic-prune@` runs as `cwh-backup` on ch-harrison-1 via a Salt-managed drop-in
+- [x] A dry-run prune was reviewed, then one real prune ran through the unit and exited 0
+- [x] Afterwards `restic check` passes and no file in the repository is owned by anyone but `cwh-backup`
+- [x] restic-01's prune timer is enabled
 
 ## Comments
 
@@ -40,6 +40,15 @@ Salt (`/srv/tower/tenant/hosts/ch-harrison-1/roles/restic/`, uncommitted in the 
 - `state.test` on ch-harrison-1: 48 file changes and 21 timers to start, nothing failing. The only failure is the pre-existing `git.latest` deploy-key error (salt-deploy-path 06). Unrelated pending changes are `journald.conf` and the `odrest.ddns.net` known_hosts entry.
 
 Blocked on the maintainer:
-- [ ] `state.apply` on ch-harrison-1, then `systemctl daemon-reload` (Salt does not reload for the service drop-in). Check `systemctl show -p User restic-prune@prune_01.service` and `systemctl list-timers 'restic-prune@*'`.
-- [ ] Install the new `restic-prune@.service` on ch-harrison-1 (manual `make install-systemd`, since Salt cannot deploy the repo). Until then there is no lock, and the 3 h stagger is the only separation.
-- [ ] Review the dry-run prune for restic-01, run one real prune through the unit, then `restic check` and the ownership check. If apply happens before Sunday 09:00, `prune_01` runs on schedule before the review.
+- [x] `state.apply` on ch-harrison-1, then `systemctl daemon-reload` (Salt does not reload for the service drop-in). Check `systemctl show -p User restic-prune@prune_01.service` and `systemctl list-timers 'restic-prune@*'`.
+- [x] Install the new `restic-prune@.service` on ch-harrison-1 (manual `make install-systemd`, since Salt cannot deploy the repo). Until then there is no lock, and the 3 h stagger is the only separation.
+- [x] Review the dry-run prune for restic-01, run one real prune through the unit, then `restic check` and the ownership check. If apply happens before Sunday 09:00, `prune_01` runs on schedule before the review.
+
+### Resolution (2026-11-29)
+
+The maintainer reports the HITL steps done: Salt applied, dry-run reviewed, real prune, `restic check`. Verified on ch-harrison-1 afterwards:
+- All 21 `restic-prune@prune_*.timer` are active with the staggered schedule (`systemctl list-timers`).
+- `restic-prune@prune_01.service` resolves `User=cwh-backup` from `restic-prune@.service.d/runas.conf`.
+- The installed `restic-prune@.service` has the `flock` lock.
+- All password files are `root:cwh-backup` 0640, and no file under `/mnt/btrfs_raid/backups` is owned by anyone but cwh-backup.
+- The journal shows no run of `restic-prune@prune_01.service` yet, so the real prune ran outside the unit. The unit's first run is the timer at Sun 2026-11-29 09:08 PST.

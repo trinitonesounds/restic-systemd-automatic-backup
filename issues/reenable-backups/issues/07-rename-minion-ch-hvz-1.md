@@ -1,0 +1,23 @@
+---
+id: a21f1404-b99f-4b99-b7b4-2973d21fbd87
+title: "Minion ch-hvz-1 is renamed to ch-hvz-2"
+type: issue
+status: ready-for-human
+blocked_by:
+  - 03-salt-managed-backup-schedules.md
+date: 2026-11-29
+labels: []
+---
+
+**What to build:** The Salt minion id matches the machine. The minion called ch-hvz-1 is the ch-hvz-2 hardware: the real ch-hvz-1 was retired soon after ch-hvz-2 came up, and the old id survived a migration. The rename re-keys the minion, moves its host pillar directory (including the backup schedule from 03), and leaves its restic backups unchanged.
+
+HITL: the maintainer re-keys the minion.
+
+## Acceptance criteria
+
+- [ ] The minion reports and is accepted as ch-hvz-2; the old key is removed
+- [ ] Its host pillar lives under the new id and renders the same (backup schedule included)
+- [ ] restic records the same host name before and after (snapshots so far use ch-hvz-2), so `forget --host` still matches its own snapshots
+- [ ] Any references to the old id in the tenant repo are updated or noted as historical
+
+Context (2026-11-29): every restic backup timer was disabled during the shared-repo restart loop. The loop is fixed and canary tests passed; the maintainer has pulled the latest repo on each server. Decisions from the 2026-11-29 grilling: no two backups run at once into the same repository or on the same host (see **Overlap** in GLOSSARY.md); all scheduled backups fall in the backup window 23:00-08:00 America/Vancouver; slots are 30 min for restic-01 backups and 1 h for everything else; each profile keeps its daily or weekly frequency.
