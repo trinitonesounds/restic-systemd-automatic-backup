@@ -2,7 +2,7 @@
 id: c052947b-ad97-4993-9bac-57888ea14e4d
 title: "Every host runs the current scripts and units"
 type: issue
-status: ready-for-human
+status: claimed
 blocked_by: []
 date: 2026-11-29
 labels: []

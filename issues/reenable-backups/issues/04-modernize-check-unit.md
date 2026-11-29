@@ -2,7 +2,7 @@
 id: e8c7aa4b-4705-4fe5-8b74-1d28205686a8
 title: "The check runs like the prune: cached, locked, run-as-ready, rotating data subset"
 type: issue
-status: ready-for-agent
+status: claimed
 blocked_by: []
 date: 2026-11-29
 labels: []

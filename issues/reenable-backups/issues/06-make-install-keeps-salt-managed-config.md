@@ -2,7 +2,7 @@
 id: 783081a5-d0b8-4024-b713-866fa8a17233
 title: "Installing never overwrites a host's managed config"
 type: issue
-status: ready-for-agent
+status: claimed
 blocked_by: []
 date: 2026-11-29
 labels: []

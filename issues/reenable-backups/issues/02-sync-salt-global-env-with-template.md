@@ -2,7 +2,7 @@
 id: 028f79af-8ae5-4eaa-a241-414877f57bbc
 title: "Salt's global env file matches the repo template"
 type: issue
-status: ready-for-agent
+status: claimed
 blocked_by: []
 date: 2026-11-29
 labels: []
