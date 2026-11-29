@@ -88,6 +88,13 @@ Many Linux distributions nowadays use [Systemd](https://en.wikipedia.org/wiki/Sy
    ```console
    $ sudo make install-systemd
    ```
+   This installs the template config files in `/etc/restic` only where they don't exist yet. Existing config files are never replaced.
+   To update an existing install (scripts and units only, nothing under `/etc/restic` is touched), for example on a host whose `/etc/restic` is managed by Salt:
+   ```console
+   $ git pull
+   $ sudo make install-systemd-noconf
+   ```
+   To pick up changes to the template configs, compare them yourself with `diff build/etc/restic/_global.env.sh /etc/restic/_global.env.sh` (after `make` has run).
    * <img height="16" width="16" src="https://unpkg.com/simple-icons@v6/icons/archlinux.svg" /> Arch Linux users: use the [AUR](https://aur.archlinux.org/packages/restic-automatic-backup-scheduler) package, e.g.
    ```console
    $ yay -S restic-automatic-backup-scheduler
