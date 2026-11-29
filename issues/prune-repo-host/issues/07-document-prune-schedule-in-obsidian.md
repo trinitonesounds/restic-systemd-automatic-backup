@@ -1,8 +1,8 @@
 ---
 id: aad0dd43-cd0c-47a7-b5a8-26c3e7aceb27
-title: "Document the prune schedule in the Obsidian restic note"
+title: "Document the backup, prune and check schedule in the Obsidian restic note"
 type: issue
-status: ready-for-agent
+status: blocked
 blocked_by:
   - 03-prune-schedule-for-many-repos.md
 date: 2026-11-29
@@ -21,3 +21,11 @@ Context: the note's times look like 12-hour clock without am/pm. The ch-laptop-2
 - [ ] The note says prunes run on ch-harrison-1 as cwh-backup, from `restic-prune@<profile>.timer`, with a host-wide lock so only one runs at a time, and that the schedule lives in Salt
 - [ ] Existing rows and other content in the note are unchanged, apart from the additions
 - [ ] Any prune that overlaps a backup listed in the table is pointed out to the maintainer
+- [ ] The table's backup rows are replaced by the re-planned backup schedule (reenable-backups 03), times in America/Vancouver, with the overlap rule and slot lengths stated once above the table
+- [ ] The weekly checks on ch-harrison-1 (reenable-backups 05) are listed with their times
+
+## Comments
+
+### Scope widened (2026-11-29)
+
+The backup schedule is being re-planned (issues/reenable-backups, tickets 03 and 05), so this note update also covers backups and checks. Blocked until reenable-backups 03 and 05 are done; `blocked_by` cannot name tickets outside this directory. The "Repo Backup Times" table today shows the pre-loop schedule, which no longer applies.
