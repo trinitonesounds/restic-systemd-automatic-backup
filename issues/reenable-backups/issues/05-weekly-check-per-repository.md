@@ -2,7 +2,7 @@
 id: 47d1693d-bb3b-4ae5-a4aa-e14032b2cc8f
 title: "Every repository on ch-harrison-1 is checked weekly, an hour after its prune"
 type: issue
-status: ready-for-human
+status: claimed
 blocked_by:
   - 01-deploy-current-scripts-and-units.md
   - 04-modernize-check-unit.md

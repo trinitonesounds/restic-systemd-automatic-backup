@@ -2,7 +2,7 @@
 id: 2956c54a-ff9c-44a2-837e-5929f0666905
 title: "Salt schedules and enables every host's backups without overlap"
 type: issue
-status: ready-for-human
+status: claimed
 blocked_by:
   - 01-deploy-current-scripts-and-units.md
 date: 2026-11-29
