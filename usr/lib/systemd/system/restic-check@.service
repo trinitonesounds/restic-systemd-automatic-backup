@@ -1,15 +1,56 @@
 [Unit]
-Description=Check restic backup Backblaze B2 for errors
+Description=Check restic repository for errors
+Documentation=man:restic(1)
+Documentation=https://restic.readthedocs.io/en/stable/
+# Retry limit, same approach as restic-prune@.service: at most 3 attempts (the
+# first run plus 2 restarts), then the unit stays failed. The window must
+# outlast all attempts:
+#   attempts x (RestartSec + longest run) = 3 x (5 min + 60 min) = 195 min,
+#   rounded up to 4 h.
+# The check reads 1/7 of the pack data each run. If that takes longer than
+# 60 min on a large repo, raise the window to match, or the limit never
+# triggers.
+StartLimitIntervalSec=4h
+StartLimitBurst=3
+Requires=local-fs.target
 # Email on failure require special setup. See README.md
 #OnFailure=status-email-user@%n.service
-Conflicts=restic-backup.service
-# Prevent backup on unmetered connection. Needs special setup. See README.md.
+# Prevent check on unmetered connection. Needs special setup. See README.md.
 #Requires=nm-unmetered-connection.service
 #After=nm-unmetered-connection.service
 
 [Service]
 Type=simple
 Nice=10
+# The cache lives in a systemd-managed directory, so it is writable even when a
+# drop-in runs this unit as another user (see "Shared repository" in README.md).
+# restic check builds a temporary cache inside it and removes it afterwards.
+# restic-prune is listed too, for the shared lock below.
+CacheDirectory=restic-check restic-prune
+Environment="RESTIC_CACHE_DIR=%C/restic-check"
+
+# flock: one maintenance job (check or prune) at a time per host. The check
+# takes the same host-wide lock file as restic-prune@.service, so checks and
+# prunes of all profiles on a host form one queue: a check started while a
+# prune runs waits for it, also when Persistent= on their timers fires several
+# at once after downtime. All instances on a host must share one User= (put a
+# User= drop-in on both templates, restic-check@.service.d/ and
+# restic-prune@.service.d/), since systemd re-owns the lock's directory to
+# whichever user starts. The wait has no limit and does not count against the
+# retry limit in [Unit]: a waiting check is one start.
 # pipefail: so that redirecting stderr from the script to systemd-cat does not hide the failed command from OnFailure above.
 # `systemd-cat`: allows showing the restic output to the systemd journal
-ExecStart=/bin/bash -c 'set -o pipefail; source {{ INSTALL_PREFIX }}/etc/restic/%I.env.sh && {{ INSTALL_PREFIX }}/bin/restic_check.sh 2>&1 | systemd-cat'
+ExecStart=/usr/bin/flock %C/restic-prune/prune.lock /bin/bash -c 'set -o pipefail; source {{ INSTALL_PREFIX }}/etc/restic/%I.env.sh && {{ INSTALL_PREFIX }}/bin/restic_check.sh 2>&1 | systemd-cat'
+Restart=on-failure
+# RestartSec feeds the retry-limit arithmetic in [Unit].
+RestartSec=300
+
+# Security hardening (see man 5 systemd.exec)
+PrivateTmp=true
+ProtectHome=read-only
+ProtectSystem=full
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+PrivateDevices=true
+MemoryDenyWriteExecute=true
