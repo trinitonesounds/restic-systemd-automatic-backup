@@ -146,8 +146,14 @@ wait $!
 # See restic-backup(1) or http://restic.readthedocs.io/en/latest/040_backup.html
 # --one-file-system makes sure we only backup exactly those mounted file systems specified in $RESTIC_BACKUP_PATHS, and thus not directories like /dev, /sys etc.
 # --tag lets us reference these backups later when doing restic-forget.
+# --retry-lock: backup needs a shared lock, which an exclusive lock blocks (prune
+# from restic-prune@, or another host's forget). Wait for it instead of failing
+# and burning one of the unit's limited retries. This wait and forget's below
+# are part of the retry-limit arithmetic in restic-backup@.service, and README
+# ("Shared repository across hosts") states them: change all together.
 restic backup \
 	--verbose="$RESTIC_VERBOSITY_LEVEL" \
+	--retry-lock 60m \
 	$FS_ARG \
 	--tag "$RESTIC_BACKUP_TAG" \
 	"${B2_ARG[@]}" \
