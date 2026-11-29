@@ -460,16 +460,17 @@ Several hosts can back up into one repository, which deduplicates data across th
    ```console
    # systemctl enable --now restic-prune@<profile>.timer
    ```
-1. If the repository is served to the other hosts over SFTP as a dedicated user, run the prune as that user. A prune as root leaves root-owned files the SFTP user cannot read, and every other host's backup then fails with "permission denied". Add a drop-in:
+1. If the repository is served to the other hosts over SFTP as a dedicated user, run the prune as that user. A prune as root leaves root-owned files the SFTP user cannot read, and every other host's backup then fails with "permission denied". Add a drop-in to the template, so every prune on the host runs as that user:
    ```console
-   # systemctl edit restic-prune@<profile>.service
+   # systemctl edit restic-prune@.service
    ```
    ```ini
    [Service]
    User=<sftp-user>
    ```
-   That user must be able to read the profile's env file, the files it sources and its password file (for example: group-owned by that user's group, mode 0640). The prune unit's cache is a systemd-managed directory, so it works for any user, unless the profile sets its own `RESTIC_CACHE_DIR`, which then must be writable by that user too.
+   That user must be able to read the profile's env file, the files it sources and its password file (for example: group-owned by that user's group, mode 0640). The prune unit's cache is a systemd-managed directory, so it works for any user, unless the profile sets its own `RESTIC_CACHE_DIR`, which then must be writable by that user too. Run all prunes on one host as the same user: systemd re-owns the shared cache directory (and the prune lock in it) to whichever user starts, under any prune already running.
 1. The prune unit's hardening makes `/home` read-only (`ProtectHome=read-only`). If the repository lives under `/home`, add `ReadWritePaths=<repository path>` to the same drop-in.
+1. To prune several repositories from one host, give each its own profile and timer. Use `_`, not `-`, in those profile names: the unit sources `/etc/restic/%I.env.sh`, and `%I` turns `-` into `/`. Give each timer its own `OnCalendar` drop-in (`restic-prune@<profile>.timer.d/schedule.conf`) so they don't all start at Sunday 05:00. Prunes on one host never run at the same time anyway: each one takes a host-wide lock (`flock` on `/var/cache/restic-prune/prune.lock`) and waits for the running prune to finish, for example when `Persistent=` starts several missed timers after downtime.
 
 `forget` and `prune` both need an exclusive lock on the repository, so they wait up to 30 minutes (`--retry-lock`) for other hosts' running backups instead of failing. A backup that starts while a prune (or another host's `forget`) holds that lock waits up to 60 minutes for that lock; a prune that runs longer still fails the backup, and systemd retries it. This needs restic 0.16 or newer.
 

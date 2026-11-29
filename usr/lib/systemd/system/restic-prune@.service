@@ -23,9 +23,17 @@ Nice=10
 CacheDirectory=restic-prune
 Environment="RESTIC_CACHE_DIR=%C/restic-prune"
 
+# flock: one prune at a time per host. Prunes of other profiles (other
+# repositories) wait for the running one instead of competing for the same
+# disk, also when Persistent= on their timers fires several at once after
+# downtime. The lock file sits in the shared cache directory above, which every
+# instance can write, as long as all instances on a host share one User= (put
+# a User= drop-in on the template, restic-prune@.service.d/). The wait has no
+# limit and does not count against the retry limit in [Unit]: a waiting prune
+# is one start.
 # pipefail: so that redirecting stderr from the script to systemd-cat does not hide the failed command from OnFailure above.
 # `systemd-cat` allows showing the restic output to the systemd journal
-ExecStart=/bin/bash -c 'set -o pipefail; source {{ INSTALL_PREFIX }}/etc/restic/%I.env.sh && {{ INSTALL_PREFIX }}/bin/restic_prune.sh 2>&1 | systemd-cat'
+ExecStart=/usr/bin/flock %C/restic-prune/prune.lock /bin/bash -c 'set -o pipefail; source {{ INSTALL_PREFIX }}/etc/restic/%I.env.sh && {{ INSTALL_PREFIX }}/bin/restic_prune.sh 2>&1 | systemd-cat'
 Restart=on-failure
 # RestartSec feeds the retry-limit arithmetic in [Unit].
 RestartSec=300
