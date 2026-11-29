@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- `make install-systemd-noconf` installs the scripts and systemd units only, never anything under `etc/restic`. The README now tells repeat installs to use it.
 - From upstream (merged 2026-11): optional backup stats CSV log (`RESTIC_BACKUP_STATS_DIR`), and `resticw --diff-latest` to show the latest snapshot's changes.
 ### Changed
 - From upstream (merged 2026-11): the install-prefix placeholder in sources is now `{{ INSTALL_PREFIX }}` instead of `$INSTALL_PREFIX`. Backup stats and notifications are enabled by setting `RESTIC_BACKUP_STATS_DIR` or `RESTIC_BACKUP_NOTIFICATION_FILE`; `RESTIC_NOTIFY_BACKUP_STATS` is gone.
@@ -18,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `restic-check@` works like `restic-prune@`: a systemd cache directory (`/var/cache/restic-check`), the same hardening and retry limit (3 attempts in 4 h), and the prune's host-wide lock, so checks and prunes on a host run one at a time. It can run as the repository's SFTP user through a template `User=` drop-in. Each check now also reads a rotating seventh of the pack data (`--read-data-subset=n/7`, n from the ISO week) and logs which subset ran, and it waits up to 30 min for the repository lock. The timer runs weekly (Sunday 06:00) instead of monthly, so all data is read every 7 weeks. Removed the dead `Conflicts=restic-backup.service`. See README "Shared repository across hosts".
 ### Fixed
 - `restic_check.sh` no longer passes an empty-string argument to restic when `B2_CONNECTIONS` is unset.
+- `make install-*` no longer replaces existing config files in `etc/restic`. It installs a template config only where none exists, so a repeat install leaves hand-edited or Salt-managed files (content, owner and mode) alone and creates no `.bak` copies. Before, a repeat `make install-systemd` overwrote them with templates as root, mode 0600.
 - Never pass an empty-string argument to restic. On restic 0.19+, an empty `RESTIC_BACKUP_EXTRA_ARGS` (the default), an empty `RESTIC_BACKUP_PATHS` entry or an unset `B2_CONNECTIONS` made `restic backup` exit 3, so forget never ran and the systemd unit looped through restarts, saving a snapshot each time.
 
 ## [7.5.0] - 2025-11-09
