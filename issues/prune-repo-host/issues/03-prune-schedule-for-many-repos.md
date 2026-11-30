@@ -43,3 +43,7 @@ Backup windows seen on 2026-11-29: ch-harrison-1 01:45 and 02:45 PST (+10 min ra
 ### Resolution (2026-11-29)
 
 Applied. `systemctl list-timers 'restic-prune@*'` on ch-harrison-1 lists all 21 timers at their slots (plus up to 10 min random delay), from Sun 09:08 for restic-01 to Sat 15:00 for restic-parkes-videos.
+
+### Note (2026-11-29, later)
+
+The prune drop-ins now carry the zone explicitly (`... America/Vancouver`), and ch-harrison-1's tzdata was updated to the current America/Vancouver rules (UTC-7), so the times in the table above are now in that zone rather than old PST. reenable-backups 05 added a weekly check one hour after each prune, sharing the prune's host-wide lock.

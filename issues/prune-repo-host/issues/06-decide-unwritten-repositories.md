@@ -24,3 +24,11 @@ Context: shared-repo-restart-loop 04 moved pruning out of the per-host backup an
 - [ ] The maintainer's decision for each repository is recorded under Comments
 - [ ] The decision is carried out (for example archived and documented, retention forget plus prune, or deleted)
 - [ ] Any profile or timer left for a repository matches the decision
+
+## Comments
+
+### Update (2026-11-29)
+
+- restic-parkes-theology-videos has a writer again: reenable-backups 03 scheduled ch-parkes-2's `parkes_theology_videos` profile weekly, Sat 02:00 America/Vancouver (first run 2026-12-05). Its backup then runs `forget` for its host and tag, so its prune (Thu 15:00) can free space. If the maintainer wants it as a frozen archive instead, that timer must come out of ch-parkes-2's `schedule.sls`.
+- restic-parkes-videos still has no writer. Its prune timer (Sat 15:00) is enabled but frees nothing.
+- Both still need the maintainer's decision.
