@@ -2,7 +2,7 @@
 id: a21f1404-b99f-4b99-b7b4-2973d21fbd87
 title: "Minion ch-hvz-1 is renamed to ch-hvz-2"
 type: issue
-status: blocked
+status: done
 blocked_by:
   - 03-salt-managed-backup-schedules.md
 date: 2026-11-29
@@ -15,7 +15,7 @@ HITL: the maintainer re-keys the minion.
 
 ## Acceptance criteria
 
-- [ ] The minion reports and is accepted as ch-hvz-2; the old key is removed
+- [x] The minion reports and is accepted as ch-hvz-2; the old key is removed
 - [x] Its host pillar lives under the new id and renders the same (backup schedule included)
 - [x] restic records the same host name before and after (snapshots so far use ch-hvz-2), so `forget --host` still matches its own snapshots
 - [x] Any references to the old id in the tenant repo are updated or noted as historical
@@ -33,3 +33,7 @@ The maintainer changed the minion id. Verified:
 - Tenant references: the only ones outside `hosts/ARCHIVED/` are the new `init.sls` comment pointing at the archived pillar as historical.
 
 Left: delete the old key, then close.
+
+### Closed (2026-11-29)
+
+The maintainer deleted the old key; `salt-key -L` lists only `ch-hvz-2.curtishildebrand.net` and `ch-hvz-3.curtishildebrand.net` for this cluster.
