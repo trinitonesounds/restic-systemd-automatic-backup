@@ -29,3 +29,7 @@ Context: the note's times look like 12-hour clock without am/pm. The ch-laptop-2
 ### Scope widened (2026-11-29)
 
 The backup schedule is being re-planned (issues/reenable-backups, tickets 03 and 05), so this note update also covers backups and checks. Blocked until reenable-backups 03 and 05 are done; `blocked_by` cannot name tickets outside this directory. The "Repo Backup Times" table today shows the pre-loop schedule, which no longer applies.
+
+### Update (2026-11-29)
+
+Still blocked: reenable-backups 03 waits on the first night's results and ch-haproxy-2's tzdata; 05 waits on the first full week of checks (Sat 2026-12-05). When unblocked, take times from the Salt pillars (`schedule.sls` per host, `maintenance.sls` on ch-harrison-1), which are all in America/Vancouver now; the old PST/PDT distinction no longer applies.
