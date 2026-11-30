@@ -19,7 +19,7 @@ Context: shared-repo-restart-loop 04 moved pruning out of the per-host backup an
 ## Acceptance criteria
 
 - [x] Salt-managed prune profiles exist for both repositories
-- [ ] A dry-run prune was reviewed for each, then one real prune ran through the unit and exited 0
+- [x] A dry-run prune was reviewed for each, then one real prune ran through the unit and exited 0
 - [ ] Afterwards `restic check` passes and every file is owned by `cwh-backup`, for both
 - [x] Repository size before and after is recorded under Comments
 - [x] Both prune timers are enabled on the agreed schedule
@@ -42,3 +42,8 @@ Afterwards no file under `/mnt/btrfs_raid/backups` is owned by anyone but cwh-ba
 Open:
 - No per-repository dry-run was reviewed: the maintainer chose to enable all 21 prune timers at once (ticket 02), so these real prunes ran on schedule. Needs the maintainer to accept that in place of the dry-run review.
 - `restic check` for restic-homes: its weekly check is Sun 2026-12-06 13:00 (reenable-backups 05).
+
+### Decision (2026-11-29)
+
+The maintainer accepts the scheduled real prunes through the unit in place of a per-repository dry-run review.
+Left on 04: restic-homes check (Sun 2026-12-06 13:00).

@@ -38,3 +38,8 @@ Sizes before (du, 2026-11-29): cwhphoto 180G, cwhphoto-200x 89G, cwhphoto-2010-3
 Open:
 - As in ticket 04, there is no per-repository dry-run review; needs the maintainer to accept the scheduled real prunes in its place.
 - After Sat 2026-12-05: each prune's result and size after, each check's result, and the ownership check.
+
+### Decision (2026-11-29)
+
+The maintainer accepts the scheduled real prunes through the unit in place of a per-repository dry-run review.
+Left on 05: each prune's first run, size after, check result and ownership, after Sat 2026-12-05.
