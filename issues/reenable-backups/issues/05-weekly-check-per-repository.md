@@ -33,3 +33,7 @@ Context (2026-11-29): every restic backup timer was disabled during the shared-r
 - `runas.sls` adds `restic-check@.service.d/runas.conf` (`User=`/`Group=cwh-backup`), the same user as the prunes, since they share the lock file and cache directories.
 - `state.test`: 21 new check drop-ins, 21 check timers to start, 21 prune drop-ins updated (header path, zone) with their timer restarts, and the check run-as drop-in. No failures besides the existing `git.latest` one.
 - After apply, run `systemctl daemon-reload`: the new service drop-in is not reloaded by Salt.
+
+### Progress (2026-11-29, evening): applied
+
+Applied and reloaded on ch-harrison-1. 21 check timers enabled, each an hour after its prune. The first one, `restic-check@prune_music` (Sun 16:00 PST, ran 17:05-17:22 MST after the host's tzdata fix), ran as cwh-backup, logged `ISO week 48: reading data subset 7/7.` and `no errors were found`, exit 0; nothing in `restic-music` is owned by anyone but cwh-backup. Prunes and checks run 09:00-17:00, outside the backup window. The week completes after Sat 2026-12-05 16:00.

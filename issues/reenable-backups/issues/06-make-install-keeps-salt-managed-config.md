@@ -2,7 +2,7 @@
 id: 783081a5-d0b8-4024-b713-866fa8a17233
 title: "Installing never overwrites a host's managed config"
 type: issue
-status: claimed
+status: done
 blocked_by: []
 date: 2026-11-29
 labels: []
@@ -38,3 +38,7 @@ Test evidence (scratch prefixes under the session scratchpad; managed files pre-
 | install-systemd / -noconf | default (uutils picks `-B`) | config installs now, but units fail on `-B` | config unchanged; units not installed |
 
 The unit install still uses `-b $(BAK_SUFFIX)`, so on uutils `install` both targets still need `BAK_SUFFIX=--suffix=...` until salt-deploy-path 11 is fixed. This change takes no position on salt-deploy-path 01 beyond providing the scripts-and-units target it asks for.
+
+### Closed (2026-11-29)
+
+Merged to master (`8a7d8e1`) and used for the repeat installs under ticket 01. Every criterion met.

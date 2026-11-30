@@ -60,3 +60,32 @@ Checks:
 - `state.test` on all reachable hosts: the schedule drop-ins and timers as listed, plus the expected `_global.env.sh` sync (ticket 02). On ch-parkes-2 it also first applies the restic role: the restic binary mode 0750, root's `restic_backup_rsa.pub` comment, and its profiles and excludes as above. The only failure is the existing `git.latest` deploy-key error (salt-deploy-path 06). Other pending changes are unrelated Salt drift (salt-minion overrides, exporters, postfix, resolved). ch-hvz-1 has 42 of them, likely because its host pillar is archived. Review those before a full highstate there.
 
 Not done yet: the maintainer's `state.apply`, `list-timers` on each host, and the first night's results.
+
+### Progress (2026-11-29, evening): applied, one blocker on SFTP fixed
+
+Applied by the maintainer on ch-hvz-1, ch-harrison-1, ch-git-2, ch-salt3k-1, ch-mail-1, ch-web-2, ch-web-3, ch-nextcloud-2, ch-parkes-2, then ch-haproxy-2 after its haproxy/coraza drift was backported to Salt.
+
+`systemctl list-timers`, next runs after apply (each timer enabled, schedule drop-in in place; times include the up-to-5-min random delay):
+
+| Host | Profile | Next run |
+|---|---|---|
+| ch-salt3k-1 | default | Sun 23:02 |
+| ch-mail-1 | default | Sun 23:33 |
+| ch-git-2 | default | Mon 00:04 |
+| ch-haproxy-2 | default | Mon 00:34 **PST** (see below) |
+| ch-web-2 | default | Mon 01:32 |
+| ch-web-3 | default | Mon 02:01 |
+| ch-nextcloud-2 | default | Mon 02:30 |
+| ch-hvz-1 | default | Mon 03:04 |
+| ch-harrison-1 | default / etc / music | Mon 01:04 / 02:03 / 03:03 (shown in PST before its tzdata fix; now UTC-7) |
+| ch-parkes-2 | default / etc / cwhphoto_docs | Sun 23:04 / Mon 00:04 / 01:00 |
+| ch-parkes-2 | weekly cwhphoto* and parkes_* (16) | each on its planned day at 02:00 / 03:00 / 04:00 |
+
+Found while checking:
+- **SFTP was down** for every host writing to ch-harrison-1: sshd refused all `cwh-backup` logins with `bad ownership or modes for chroot directory "/mnt/btrfs_raid/backups"`. The directory's owner had changed to cwh-backup at 2026-11-29 00:25:36 PST. So the `Persistent=` catch-up runs at enable time failed on hvz-1, mail-1, salt3k-1, git-2, web-2, web-3 and all 17 SFTP profiles on parkes-2. The maintainer ran `chown root:root` on it; Salt now keeps it root:root 0755 (`roles/restic/server.sls`, `objects.directories`, sharing one `chroot` variable with `ChrootDirectory`). ch-haproxy-2's catch-up run afterwards saved a snapshot, exit 0.
+- **Clock skew:** ch-harrison-1 (fixed by the maintainer) and **ch-haproxy-2 (still)** ran old tzdata with America/Vancouver at UTC-8, the other hosts UTC-7. ch-haproxy-2's 00:30 slot therefore fires at 01:30 on the other hosts' clocks, which is ch-web-2's restic-01 slot: an overlap until its tzdata is updated.
+- Stray hand-made `restic-backup@.timer.d/schedule.conf` (template-level, 01:00-04:00) on hvz-1, mail-1, salt3k-1, git-2, web-2, web-3, haproxy-2: the per-profile drop-ins already overrode them; removed by the maintainer. ch-parkes-2's hand-made per-profile `/etc/systemd/system/restic-backup@<profile>.timer` files also still exist (drop-ins override them); the maintainer has the removal command.
+- ch-haproxy-3 is not in `G@roles:restic`, so its reserved slot is not applied.
+- `Persistent=` catch-up starts every missed timer on a host at once (17 at 15:51 on ch-parkes-2), which is a same-host overlap after downtime. Backups have no host lock like prunes do. Needs its own ticket.
+
+Still open: ch-haproxy-2 tzdata, ch-haproxy-3, and the first night's results.
